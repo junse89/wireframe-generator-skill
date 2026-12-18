@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "workshop",
+  "title": "사내 워크숍 신청",
+  "screens": [
+    {
+      "id": "application",
+      "title": "참가 신청",
+      "blocks": [
+        {"id": "overview", "type": "detail", "title": "워크숍 안내", "items": [
+          {"label": "장소", "value": "교육실 A"}, {"label": "정원", "value": "20명"}
+        ]},
+        {"id": "apply", "type": "form", "fields": [
+          {"id": "name", "label": "참가자명", "required": true},
+          {"id": "memo", "label": "요청 사항", "type": "textarea"}
+        ], "submitLabel": "입력 확인"}
+      ],
+      "description": [{"target": "apply", "text": "참가자명과 요청 사항을 입력합니다."}]
+    }
+  ]
+}
