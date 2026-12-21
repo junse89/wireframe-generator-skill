@@ -20,6 +20,11 @@
     "roles": {
       "$ref": "#/$defs/roles"
     },
+    "roleLabels": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/role-id"},
+      "additionalProperties": {"type": "string", "pattern": "\\S"}
+    },
     "layout": {
       "enum": ["sidebar", "top-tabs"]
     },
@@ -46,10 +51,14 @@
         "enum": ["constructor", "prototype"]
       }
     },
+    "role-id": {
+      "$ref": "#/$defs/id",
+      "not": {"enum": ["auto", "none", "both", "all", "default"]}
+    },
     "roles": {
       "type": "array",
       "items": {
-        "enum": ["user", "admin"]
+        "$ref": "#/$defs/role-id"
       },
       "uniqueItems": true
     },

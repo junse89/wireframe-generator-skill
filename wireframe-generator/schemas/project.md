@@ -1,8 +1,8 @@
 # 화면 정의 JSON v1
 
-최상위에는 `version: 1`, `id`, `title`, `screens`가 필요하다. 선택 항목은 `titleSource`, `notes`(화면에 표시되지 않는 문자열 배열), `roles`, `layout`이다. ID는 소문자 영문으로 시작하고 소문자 영문·숫자·하이픈으로 구성한다.
+최상위에는 `version: 1`, `id`, `title`, `screens`가 필요하다. 선택 항목은 `titleSource`, `notes`(화면에 표시되지 않는 문자열 배열), `roles`, `roleLabels`, `layout`이다. ID는 소문자 영문으로 시작하고 소문자 영문·숫자·하이픈으로 구성한다.
 
-- `roles`는 생략하거나 `[]`, `["user"]`, `["admin"]`, `["user", "admin"]` 중 하나를 사용한다. 두 역할이 있을 때만 전환 버튼을 표시한다. `layout`은 `sidebar` 또는 `top-tabs`이며 기본은 `sidebar`다.
+- `roles`는 기획된 역할 ID의 배열이며 전환 버튼의 순서를 정한다. 역할이 둘 이상이면 전환 버튼을 표시한다. `roleLabels`는 역할 ID와 버튼 이름의 대응표다. 예를 들어 `roles: ["user", "admin", "vendor"]`와 `roleLabels: {"vendor": "업체 화면"}`을 함께 쓴다. `user`와 `admin`은 기본 이름으로 `사용자 화면`과 `관리자 화면`을 사용하며, 추가 역할은 이름이 필요하다. `auto`, `all`, `none`, `both`, `default`는 예약된 역할 ID다. `layout`은 `sidebar` 또는 `top-tabs`이며 기본은 `sidebar`다.
 - 화면은 `id`, `title`, `blocks`가 필수다. `group`, `roles`, `description`, `modals`는 선택이다. 같은 `group`을 가진 화면은 사이드바의 한 메뉴 그룹이 된다.
 - 모달은 `id`, `title`, `blocks`가 필수다. `roles`와 `description`을 선택할 수 있다.
 - Description 항목은 `text`, 선택 `target`과 `roles`를 받는다. `target`은 해당 화면 또는 모달의 블록 ID다. 대상이 없으면 No에 대시를 표시한다.

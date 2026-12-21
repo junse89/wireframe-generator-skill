@@ -40,8 +40,8 @@ button:hover { background: var(--surface); }
 }
 .masthead button { font-size: .87rem; }
 .menu-toggle { flex: none; }
-.role-switch { display: flex; flex-wrap: wrap; gap: .15rem; border: 1px solid var(--line); border-radius: 6px; padding: .15rem; background: var(--header-fill); }
-.role-switch button { padding: .28rem .6rem; border-color: transparent; background: transparent; color: var(--muted); white-space: nowrap; }
+.role-switch { display: flex; flex-wrap: wrap; gap: .15rem; max-width: 100%; border: 1px solid var(--line); border-radius: 6px; padding: .15rem; background: var(--header-fill); }
+.role-switch button { padding: .28rem .6rem; border-color: transparent; background: transparent; color: var(--muted); max-width: 100%; overflow-wrap: anywhere; }
 .role-switch button[aria-pressed="true"] { border-color: var(--line); background: white; color: var(--navy); }
 #save-as { margin-inline-start: auto; position: relative; }
 #save-tip { display: none; position: absolute; z-index: 3; top: calc(100% + .25rem); right: 0; width: min(17rem, 75vw); text-align: left; background: var(--ink); color: white; padding: .5rem .65rem; border-radius: 4px; pointer-events: none; font-weight: 400; }

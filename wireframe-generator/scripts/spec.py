@@ -150,7 +150,17 @@ def validate_spec(project):
     for note in array(project.get("notes", []), "project.notes"):
         string(note, "project.notes")
     require(project.get("layout", "sidebar") in ("sidebar", "top-tabs"), "project.layout", "지원하지 않는 메뉴 배치입니다.")
-    roles = permitted(project, {"user", "admin"}, "project") if project.get("roles", []) != [] else set()
+    declared = array(project.get("roles", []), "project.roles")
+    for role in declared:
+        identifier(role, "project.roles")
+        require(role not in {"auto", "none", "both", "all", "default"}, "project.roles", f"예약된 역할 ID {role}")
+    roles = set(declared)
+    require(len(roles) == len(declared), "project.roles", "중복된 역할 ID가 있습니다.")
+    labels = obj(project.get("roleLabels", {}), "project.roleLabels")
+    for role, label in labels.items():
+        require(role in roles, "project.roleLabels", f"정의되지 않은 역할 {role}")
+        string(label, f"project.roleLabels.{role}")
+    require(roles - {"user", "admin"} <= labels.keys(), "project.roleLabels", "추가 역할에는 화면 이름이 필요합니다.")
     screens = index(project.get("screens"), "screens")
     require(screens, "screens", "화면이 하나 이상 필요합니다.")
     role_coverage = set()
@@ -205,7 +215,7 @@ def apply_options(project, layout, role):
     project = deepcopy(validate_spec(project))
     if layout != "auto":
         project["layout"] = layout
-    if role == "auto":
+    if role in ("auto", "all"):
         return project
     declared = project.get("roles", [])
     if role == "both":
@@ -215,6 +225,6 @@ def apply_options(project, layout, role):
         require(not declared, "--role none", "역할 제한이 있는 화면 정의는 직접 검토한 뒤 정리하세요.")
         return project
     require(role in declared, f"--role {role}", "화면 정의에 해당 역할을 먼저 정의하세요.")
-    # Keep both roles in the source contract so revision can restore other variants.
+    # Keep all roles in the source contract so revision can restore other variants.
     # The output preview selects one role without exposing a role switch.
     return project

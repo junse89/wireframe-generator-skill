@@ -42,7 +42,7 @@ def parser():
     for command in (generate_cmd, revise_cmd):
         command.add_argument("spec", type=Path)
         command.add_argument("--layout", choices=("auto", "sidebar", "top-tabs"), default="auto")
-        command.add_argument("--role", choices=("auto", "none", "user", "admin", "both"), default="auto")
+        command.add_argument("--role", default="auto", metavar="MODE_OR_ID", help="auto, all, none, both 또는 정의된 역할 ID")
         command.add_argument("--require-node", action="store_true", help="Node.js 문법 검사 필수")
     validate_cmd = modes.add_parser("validate", help="HTML의 화면 정의·저장 상태와 JavaScript 문법 검사")
     validate_cmd.add_argument("html", type=Path)
@@ -80,10 +80,10 @@ def main():
             original, previous, _ = parse_html(read(args.html))
             require(original["id"] == project["id"], "수정", "기존 HTML과 프로젝트 ID가 다릅니다.")
             state = revise_state(project, previous)
-        if args.role in ("user", "admin"):
+        if args.role in project.get("roles", []):
             state["roleFilter"] = args.role
             state["role"] = args.role
-        if args.role in ("both", "none"):
+        if args.role in ("all", "both", "none"):
             state.pop("roleFilter", None)
         html = render_html(project, state)
         check_html(html, args.require_node)

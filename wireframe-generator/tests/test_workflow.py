@@ -52,6 +52,22 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(parse_html(render_html(project, state))[:2], (project, state))
         self.assertEqual(apply_options(project, "top-tabs", "none")["layout"], "top-tabs")
 
+    def test_additional_role_labels_and_saved_comments(self):
+        project = example()
+        project["roles"].append("vendor")
+        project["roleLabels"] = {"vendor": "업체 화면"}
+        project["screens"].append({"id": "vendors", "title": "업체 목록", "roles": ["vendor"], "blocks": []})
+        state = {"roleFilter": "vendor", "comments": {"vendors:vendor::main": "업체 검토"}}
+
+        self.assertEqual(apply_options(project, "auto", "vendor"), project)
+        self.assertEqual(apply_options(project, "auto", "all"), project)
+        self.assertEqual(parse_html(render_html(project, state))[:2], (project, state))
+        self.assertEqual(revise_state(project, state)["comments"], state["comments"])
+
+        del project["roleLabels"]["vendor"]
+        with self.assertRaisesRegex(SpecError, "project.roleLabels"):
+            validate_spec(project)
+
     def test_revision_preserves_compatible_state(self):
         project = example()
         changed = deepcopy(project)

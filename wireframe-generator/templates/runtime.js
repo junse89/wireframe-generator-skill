@@ -97,8 +97,10 @@ function renderRoles() {
   container.hidden = availableRoles.length < 2;
   container.replaceChildren();
   if (container.hidden) return;
+  const defaultLabels = { user: "사용자 화면", admin: "관리자 화면" };
   for (const role of availableRoles) {
-    const option = button(role === "admin" ? "관리자 화면" : "사용자 화면", () => {
+    const label = project.roleLabels?.[role] ?? defaultLabels[role] ?? role;
+    const option = button(label, () => {
       closeModal({ restoreFocus: false });
       state.role = role;
       render();
