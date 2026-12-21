@@ -1,0 +1,417 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Wireframe project v1",
+  "type": "object",
+  "required": ["version", "id", "title", "screens"],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "id": {
+      "$ref": "#/$defs/id"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "titleSource": {
+      "type": "string"
+    },
+    "roles": {
+      "$ref": "#/$defs/roles"
+    },
+    "layout": {
+      "enum": ["sidebar", "top-tabs"]
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "screens": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/screen"
+      },
+      "minItems": 1
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,63}$",
+      "not": {
+        "enum": ["constructor", "prototype"]
+      }
+    },
+    "roles": {
+      "type": "array",
+      "items": {
+        "enum": ["user", "admin"]
+      },
+      "uniqueItems": true
+    },
+    "item": {
+      "type": "object",
+      "required": ["label"],
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "type": "string"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/item"
+          }
+        }
+      }
+    },
+    "description": {
+      "type": "object",
+      "required": ["text"],
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target": {
+          "$ref": "#/$defs/id"
+        },
+        "roles": {
+          "$ref": "#/$defs/roles"
+        }
+      }
+    },
+    "column": {
+      "type": "object",
+      "required": ["id", "label"],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": ["text", "date", "email", "phone", "extension", "amount", "count", "code", "name", "department", "site", "status", "boolean"]
+        },
+        "align": {
+          "enum": ["left", "right", "center"]
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "row": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "field": {
+      "type": "object",
+      "required": ["id", "label"],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "enum": ["text", "textarea", "date", "number", "select", "checkbox"]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "value": {
+          "type": ["string", "boolean"]
+        }
+      }
+    },
+    "action": {
+      "type": "object",
+      "required": ["label", "kind"],
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": ["navigate", "modal", "notice", "close"]
+        },
+        "target": {
+          "$ref": "#/$defs/id"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "roles": {
+          "$ref": "#/$defs/roles"
+        },
+        "variant": {
+          "enum": ["default", "primary", "danger"]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": ["navigate", "modal"]
+              }
+            }
+          },
+          "then": {
+            "required": ["target"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "notice"
+              }
+            }
+          },
+          "then": {
+            "required": ["message"]
+          }
+        }
+      ]
+    },
+    "block": {
+      "type": "object",
+      "required": ["id", "type"],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "enum": ["text", "table", "form", "actions", "list", "timeline", "metrics", "detail", "tree"]
+        },
+        "roles": {
+          "$ref": "#/$defs/roles"
+        },
+        "title": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/column"
+          },
+          "minItems": 1
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/row"
+          }
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/item"
+          }
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/field"
+          }
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/action"
+          }
+        },
+        "submitLabel": {
+          "type": "string",
+          "minLength": 1
+        },
+        "submitTo": {
+          "type": "object",
+          "required": ["target", "mapping"],
+          "properties": {
+            "target": {"$ref": "#/$defs/id"},
+            "mapping": {
+              "type": "object",
+              "minProperties": 1,
+              "propertyNames": {"$ref": "#/$defs/id"},
+              "additionalProperties": {"$ref": "#/$defs/id"}
+            }
+          }
+        },
+        "searchable": {
+          "type": "boolean"
+        },
+        "editable": {
+          "type": "boolean"
+        },
+        "sortable": {
+          "type": "boolean"
+        },
+        "sampleData": {
+          "type": "boolean"
+        },
+        "editableRoles": {
+          "$ref": "#/$defs/roles"
+        },
+        "filterColumns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "pageSize": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "sampleCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 30
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": ["text"]
+              }
+            }
+          },
+          "then": {
+            "required": ["text"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": ["table"]
+              }
+            }
+          },
+          "then": {
+            "required": ["columns"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": ["form"]
+              }
+            }
+          },
+          "then": {
+            "required": ["fields"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": ["actions"]
+              }
+            }
+          },
+          "then": {
+            "required": ["actions"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": ["list", "timeline", "metrics", "detail", "tree"]
+              }
+            }
+          },
+          "then": {
+            "required": ["items"]
+          }
+        }
+      ]
+    },
+    "view": {
+      "type": "object",
+      "required": ["id", "title", "blocks"],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "roles": {
+          "$ref": "#/$defs/roles"
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/block"
+          }
+        },
+        "description": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/description"
+          }
+        }
+      }
+    },
+    "screen": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/view"
+        },
+        {
+          "properties": {
+            "group": {
+              "type": "string"
+            },
+            "modals": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/view"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

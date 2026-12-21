@@ -3,13 +3,13 @@
 import argparse
 import json
 from pathlib import Path
-import shutil
-import subprocess
 import sys
 
+from analyzers import analyze
 from extractors import extract
 from spec import apply_options, require
 from storage import parse_html, render_html, revise_state
+from validators.html import check_html
 
 
 def write(path, content, force=False):
@@ -27,22 +27,13 @@ def read(path):
     return path.read_text(encoding="utf-8-sig")
 
 
-def check_html(html, require_node=False):
-    project, state, runtime = parse_html(html)
-    node = shutil.which("node")
-    if not node:
-        require(not require_node, "검증", "Node.js가 필요합니다.")
-        return project, state, False
-    result = subprocess.run([node, "--check", "-"], input=runtime, encoding="utf-8", capture_output=True)
-    require(result.returncode == 0, "JavaScript", result.stderr.strip())
-    return project, state, True
-
-
 def parser():
     cli = argparse.ArgumentParser(description="기획 자료를 바탕으로 검토용 HTML을 생성·수정합니다.")
     modes = cli.add_subparsers(dest="mode", required=True)
     extract_cmd = modes.add_parser("extract", help="여러 문서의 텍스트와 출처를 추출")
     extract_cmd.add_argument("inputs", type=Path, nargs="+")
+    analyze_cmd = modes.add_parser("analyze", help="제목·메뉴·역할·화면·범위 후보를 출처별로 정리")
+    analyze_cmd.add_argument("inputs", type=Path, nargs="+")
     inspect_cmd = modes.add_parser("inspect", help="HTML에서 화면 정의 JSON을 추출")
     inspect_cmd.add_argument("html", type=Path)
     generate_cmd = modes.add_parser("generate", help="화면 정의로 새 HTML 생성")
@@ -56,7 +47,7 @@ def parser():
     validate_cmd = modes.add_parser("validate", help="HTML의 화면 정의·저장 상태와 JavaScript 문법 검사")
     validate_cmd.add_argument("html", type=Path)
     validate_cmd.add_argument("--require-node", action="store_true")
-    for command in (extract_cmd, inspect_cmd, generate_cmd, revise_cmd):
+    for command in (extract_cmd, analyze_cmd, inspect_cmd, generate_cmd, revise_cmd):
         command.add_argument("--output", type=Path, required=True)
         command.add_argument("--force", action="store_true", help="지정한 출력 파일 덮어쓰기")
     return cli
@@ -68,8 +59,10 @@ def main():
         if hasattr(args, "output"):
             inputs = getattr(args, "inputs", []) + [getattr(args, key) for key in ("html", "spec") if hasattr(args, key)]
             require(all(path.resolve() != args.output.resolve() for path in inputs), "출력", "입력 파일과 다른 경로를 지정하세요.")
-        if args.mode == "extract":
-            write(args.output, json_output([extract(path) for path in args.inputs]), args.force)
+        if args.mode in ("extract", "analyze"):
+            sources = [extract(path) for path in args.inputs]
+            report = analyze(sources) if args.mode == "analyze" else sources
+            write(args.output, json_output(report), args.force)
             return 0
         if args.mode == "inspect":
             project, _, _ = parse_html(read(args.html))

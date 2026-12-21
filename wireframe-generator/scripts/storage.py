@@ -2,12 +2,9 @@
 
 from html.parser import HTMLParser
 import json
-from pathlib import Path
-import re
-
+from renderers.html import render_html
 from spec import permitted, require, validate_spec
 
-TEMPLATES = Path(__file__).resolve().parents[1] / "templates"
 PROJECT_ID = "wireframe-project"
 STATE_ID = "wireframe-state"
 RUNTIME_ID = "wireframe-runtime"
@@ -67,25 +64,6 @@ def parse_html(html):
                 all(isinstance(value, str) for value in row.values()) for row in rows),
                 "state.tables", "표의 저장 값이 올바르지 않습니다.")
     return project, state, parser.scripts[RUNTIME_ID]
-
-
-def embed_json(value):
-    return json.dumps(value, ensure_ascii=True, allow_nan=False).replace("<", r"\u003c")
-
-
-def render_html(project, state):
-    from html import escape
-
-    replacements = {
-        "TITLE": escape(project["title"]),
-        "STYLES": (TEMPLATES / "style.css").read_text(encoding="utf-8"),
-        "PROJECT": embed_json(project),
-        "STATE": embed_json(state),
-        "RUNTIME": "\n".join((TEMPLATES / name).read_text(encoding="utf-8")
-                             for name in ("blocks.js", "runtime.js")),
-    }
-    shell = (TEMPLATES / "base.html").read_text(encoding="utf-8")
-    return re.sub(r"@@([A-Z]+)@@", lambda match: replacements[match[1]], shell)
 
 
 def revise_state(project, previous):

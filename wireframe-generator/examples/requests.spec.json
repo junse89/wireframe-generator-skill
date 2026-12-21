@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "id": "requests",
+  "title": "업무 요청 관리",
+  "roles": ["user", "admin"],
+  "screens": [
+    {
+      "id": "requests",
+      "title": "요청 목록",
+      "group": "업무 관리",
+      "blocks": [
+        {"id": "request-tools", "type": "actions", "actions": [
+          {"label": "요청 등록", "kind": "modal", "target": "request", "variant": "primary"}
+        ]},
+        {"id": "request-list", "type": "table", "title": "업무 요청", "searchable": true, "sortable": true,
+         "pageSize": 4, "sampleCount": 8, "editable": true, "editableRoles": ["admin"], "filterColumns": ["status"],
+         "columns": [
+           {"id": "code", "label": "요청 번호", "kind": "code"},
+           {"id": "subject", "label": "제목", "choices": ["회의실 예약", "업무 장비 교체", "양식 검토", "자료 접근 요청", "교육 신청", "문서 보관 요청", "점검 일정 변경", "회의 자료 배포"]},
+           {"id": "owner", "label": "신청자", "kind": "name"},
+           {"id": "date", "label": "등록일", "kind": "date"},
+           {"id": "status", "label": "상태", "choices": ["접수", "검토 중", "완료"]},
+           {"id": "body", "label": "상세 요청", "choices": ["담당자 확인 요청", "처리 일정 확인"]}
+         ]}
+      ],
+      "description": [
+        {"target": "request-tools", "text": "등록 양식에서 제목과 신청자를 입력하면 요청 목록에 새 행이 추가됩니다."},
+        {"target": "request-list", "text": "제목과 신청자로 검색하고 상태별로 필터링합니다. 열 제목을 누르면 정렬합니다."},
+        {"target": "request-list", "roles": ["admin"], "text": "관리자는 표에서 행을 추가하거나 값을 수정할 수 있습니다."}
+      ],
+      "modals": [
+        {"id":"request","title":"요청 등록","blocks":[
+          {"id":"request-form","type":"form","fields":[
+            {"id":"subject","label":"제목","required":true},
+            {"id":"owner","label":"신청자","required":true},
+            {"id":"status","label":"상태","type":"select","options":["접수"],"value":"접수"},
+            {"id":"body","label":"상세 요청","type":"textarea"}
+          ],"submitLabel":"등록","submitTo":{"target":"request-list","mapping":{"subject":"subject","owner":"owner","status":"status","body":"body"}}},
+          {"id":"request-close","type":"actions","actions":[{"label":"창 닫기","kind":"close"}]}
+        ],"description":[{"target":"request-form","text":"제목과 신청자를 입력해 목록에 등록합니다."}]}
+      ]
+    }
+  ]
+}

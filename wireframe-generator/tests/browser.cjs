@@ -43,10 +43,34 @@ async function main() {
     assert.equal(await page.locator("#review").isVisible(), false);
     await reviewToggle.click();
     await comment.fill(userText);
+    await reviewToggle.click();
     await role("대여 요청").click();
-    await page.locator("#modal-comment").fill("모달 의견");
+    assert.equal(await page.locator("#review").isVisible(), true);
+    assert.equal(await page.locator("#view-dialog:modal").count(), 0);
+    assert.equal(await page.locator("#view-dialog textarea#comment").count(), 0);
+    assert.equal(await page.locator("#review #description-list").getByText("장비와 시작일을 입력합니다.", { exact: true }).count(), 1);
+    const [dialogBounds, reviewBounds] = await Promise.all([
+      page.locator("#view-dialog").boundingBox(), page.locator("#review").boundingBox()
+    ]);
+    assert.ok(dialogBounds.x + dialogBounds.width <= reviewBounds.x);
+    await page.locator("#description-list tr").first().hover();
+    assert.equal(await page.locator('[data-block=request-form].highlighted').count(), 1);
+    await comment.fill("모달 의견");
     await page.getByLabel("사용 목적").fill("사내 교육");
-    await page.locator("#close-dialog").click();
+    const modalSave = await save("팝업 검토본");
+    const preview = await browser.newPage();
+    try {
+      await preview.goto(pathToFileURL(modalSave).href);
+      await preview.getByRole("button", {name: "대여 요청", exact: true}).click();
+      assert.equal(await preview.locator("#review #comment").inputValue(), "모달 의견");
+    } finally {
+      await preview.close();
+    }
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator("#view-dialog").isVisible(), false);
+    assert.equal(await page.locator("#review").isVisible(), false);
+    await reviewToggle.click();
+    assert.equal(await comment.inputValue(), userText);
     await role("관리자 화면").click();
     assert.equal(await comment.inputValue(), "");
     await comment.fill("관리자 의견");
@@ -63,9 +87,13 @@ async function main() {
     assert.equal(await comment.inputValue(), userText);
     assert.equal(await page.getByText("추가 마이크", { exact: true }).count(), 1);
     await role("대여 요청").click();
-    assert.equal(await page.locator("#modal-comment").inputValue(), "모달 의견");
+    assert.equal(await comment.inputValue(), "모달 의견");
     assert.equal(await page.getByLabel("사용 목적").inputValue(), "사내 교육");
-    await page.locator("#close-dialog").click();
+    await role("관리자 화면").click();
+    assert.equal(await page.locator("#view-dialog").isVisible(), false);
+    assert.equal(await comment.inputValue(), "관리자 의견");
+    await role("사용자 화면").click();
+    assert.equal(await comment.inputValue(), userText);
     await reviewToggle.click();
     await open(await save("검토본 2"));
     assert.equal(await page.locator("#review").isVisible(), false);
@@ -89,6 +117,33 @@ async function main() {
       await comment.fill("역할 없는 화면 의견");
       await open(await save("공용 검토본"));
       assert.equal(await comment.inputValue(), "역할 없는 화면 의견");
+    }
+    if (files[2]) {
+      await open(files[2]);
+      assert.equal(await page.getByText("검토용 가상 데이터", {exact: true}).count(), 1);
+      assert.equal(await page.locator(".table-count").textContent(), "8건");
+      await role("다음 페이지").click();
+      await page.getByText("교육 신청", {exact: true}).waitFor();
+      await role("요청 번호").click();
+      await role("요청 번호").click();
+      await page.getByText("DEMO-008", {exact: true}).waitFor();
+      await page.getByLabel("상태 필터").selectOption("완료");
+      assert.equal(await page.locator(".table-count").textContent(), "전체 8건 중 2건");
+      await page.getByRole("searchbox").fill("없는 항목");
+      await page.getByText("조건에 맞는 항목이 없습니다.", {exact: true}).waitFor();
+      await role("요청 등록").click();
+      await page.getByLabel("제목 *").fill("새 업무 요청");
+      await page.getByLabel("신청자 *").fill("가상 신청자");
+      await page.getByLabel("상세 요청").fill("요청 검토");
+      await page.locator("#view-dialog").getByRole("button", {name: "등록", exact: true}).click();
+      await page.getByText("새 업무 요청", {exact: true}).waitFor();
+      await open(await save("표 검토본"));
+      await page.getByText("새 업무 요청", {exact: true}).waitFor();
+      assert.equal(await page.locator(".table-count").textContent(), "9건");
+      await role("관리자 화면").click();
+      await role("행 추가").click();
+      await page.getByLabel("10행 제목").fill("추가 행");
+      assert.equal(await page.locator(".table-count").textContent(), "10건");
     }
     assert.deepEqual(errors, []);
     console.log("브라우저 검증 통과 — 메뉴·권한·모달·편집·Comment·저장 파일 재열기·재저장");

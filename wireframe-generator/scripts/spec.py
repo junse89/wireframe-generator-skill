@@ -2,6 +2,7 @@
 
 import re
 from copy import deepcopy
+from screens.samples import KINDS
 
 
 class SpecError(ValueError):
@@ -72,15 +73,36 @@ def validate_block(block, roles, screens, modals, location):
         require(columns, location, "열이 하나 이상 필요합니다.")
         for column in columns.values():
             string(column.get("label"), location)
-        for row in array(block.get("rows"), location):
+            require(isinstance(column.get("kind", "text"), str) and column.get("kind", "text") in KINDS,
+                    location, "지원하지 않는 열 유형입니다.")
+            require(column.get("align", "left") in ("left", "center", "right"), location, "열 정렬이 올바르지 않습니다.")
+            if "choices" in column:
+                choices = array(column["choices"], location)
+                require(choices, location, "열 선택지가 비어 있습니다.")
+                for choice in choices:
+                    string(choice, location)
+        for row in array(block.get("rows", []), location):
             require(set(obj(row, location)).issubset(columns), location, "표에 정의되지 않은 열이 있습니다.")
             for value in row.values():
                 string(value, location, empty=True)
-        for key in ("searchable", "editable"):
+        for key in ("searchable", "editable", "sampleData", "sortable"):
             require(isinstance(block.get(key, False), bool), location, f"{key}는 불리언이어야 합니다.")
+        for key, maximum in (("sampleCount", 30), ("pageSize", 100)):
+            value = block.get(key, 0)
+            require(type(value) is int and 0 <= value <= maximum, location, f"{key}는 0~{maximum}의 정수여야 합니다.")
+        for key in array(block.get("filterColumns", []), location):
+            require(identifier(key, location) in columns, location, "필터 기준 열을 찾을 수 없습니다.")
         permitted(block, roles, location, "editableRoles")
     elif kind == "form":
         string(block.get("submitLabel", "확인"), location)
+        if "submitTo" in block:
+            target = obj(block["submitTo"], location)
+            identifier(target.get("target"), location)
+            mapping = obj(target.get("mapping"), location)
+            require(mapping, location, "저장할 필드 연결이 필요합니다.")
+            for column, field in mapping.items():
+                identifier(column, location)
+                identifier(field, location)
         for field in index(block.get("fields"), location).values():
             string(field.get("label"), location)
             field_type = field.get("type", "text")
@@ -102,6 +124,8 @@ def validate_block(block, roles, screens, modals, location):
             obj(action, location)
             string(action.get("label"), location)
             permitted(action, roles, location)
+            require(action.get("variant", "default") in ("default", "primary", "danger"),
+                    location, "지원하지 않는 버튼 스타일입니다.")
             action_type = action.get("kind")
             if action_type in ("navigate", "modal"):
                 target = identifier(action.get("target"), location)
@@ -109,6 +133,8 @@ def validate_block(block, roles, screens, modals, location):
                         location, f"대상 {target}을 찾을 수 없습니다.")
             elif action_type == "notice":
                 string(action.get("message"), location)
+            elif action_type == "close":
+                require(modals, location, "닫을 팝업이 없습니다.")
             else:
                 raise SpecError(f"{location}: 지원하지 않는 동작입니다.")
     else:
@@ -144,6 +170,28 @@ def validate_spec(project):
             for block_id, block in blocks.items():
                 block_roles = permitted(block, view_roles, location)
                 validate_block(block, block_roles, screens, modals, f"{location}/{block_id}")
+                if block["type"] == "form" and "submitTo" in block:
+                    submit = block["submitTo"]
+                    target = index(screen["blocks"], screen_id).get(submit["target"], {})
+                    require(target.get("type") == "table", location, "같은 화면의 테이블을 등록 대상으로 지정하세요.")
+                    target_roles = permitted(target, screen_roles, location)
+                    require(block_roles.issubset(target_roles), location, "폼과 등록 대상의 역할 범위를 일치시키세요.")
+                    fields = {field["id"] for field in block["fields"]}
+                    columns = {column["id"] for column in target["columns"]}
+                    require(set(submit["mapping"]).issubset(columns) and set(submit["mapping"].values()).issubset(fields),
+                            location, "등록에 연결할 열이나 입력 필드를 찾을 수 없습니다.")
+                if block["type"] == "actions":
+                    for action in block["actions"]:
+                        if action["kind"] == "close":
+                            require(view is not screen, location, "닫기 동작은 팝업에서만 사용할 수 있습니다.")
+                        if action["kind"] not in ("navigate", "modal"):
+                            continue
+                        target = (screens if action["kind"] == "navigate" else modals)[action["target"]]
+                        allowed_roles = roles if action["kind"] == "navigate" else screen_roles
+                        target_roles = permitted(target, allowed_roles, location)
+                        action_roles = permitted(action, block_roles, location)
+                        require(not action_roles or action_roles.issubset(target_roles),
+                                location, f"버튼과 대상 {action['target']}의 역할 범위를 일치시키세요.")
             for row in array(view.get("description", []), location):
                 string(obj(row, location).get("text"), location)
                 permitted(row, view_roles, location)

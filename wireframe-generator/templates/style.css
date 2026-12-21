@@ -75,8 +75,15 @@ button:hover { background: var(--surface); }
 .tabs #navigation { grid-column: 1 / -1; display: flex; gap: .25rem; margin: 0 0 .55rem; padding: .25rem; background: var(--header-fill); }
 .tabs #navigation button { width: auto; white-space: nowrap; margin: 0; }
 .tabs #navigation button[aria-current] { background: white; border-color: var(--line); }
-main {
+.canvas {
   grid-column: 2;
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+main {
   min-width: 0;
   min-height: 0;
   padding: .85rem;
@@ -111,9 +118,21 @@ input, textarea, select { border: 1px solid var(--line); background: white; colo
 .block { position: relative; background: white; border: 1px solid var(--line); padding: .7rem; margin-bottom: .65rem; min-width: 0; overflow-wrap: anywhere; }
 .block.highlighted { outline: 2px solid #2563eb; outline-offset: 1px; }
 .markers { display: flex; gap: .25rem; margin-bottom: .32rem; }
+main[inert] .markers { visibility: hidden; }
 .marker { border: 1.5px solid #1d4ed8; background: white; color: #1d4ed8; display: inline-grid; place-items: center; min-width: 1.1rem; height: 1.1rem; border-radius: 50%; font-size: .72rem; font-weight: 800; line-height: 1; }
 .highlighted .marker { background: #facc15; color: #0f172a; }
 .scroll-table { overflow-x: auto; }
+.data-table-wrap { overflow: auto; }
+.data-table th, .data-table td { min-width: 5.5rem; }
+.data-table .align-right { text-align: right; font-variant-numeric: tabular-nums; }
+.data-table .align-center { text-align: center; }
+.data-table .sort-button { width: 100%; padding: 0; border: 0; background: transparent; text-align: inherit; }
+.data-table tbody tr:nth-child(even) { background: #f8fafc; }
+.data-table tbody tr:hover { background: var(--accent-light); }
+.table-toolbar, .table-pages { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-block: .5rem; }
+.sample-note, .table-count { color: var(--muted); font-size: .86rem; }
+.field-wide textarea { min-height: 5.5rem; }
+button.danger { color: #991b1b; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: .42rem .52rem; border: 1px solid var(--grid-line); text-align: left; vertical-align: top; }
 th { background: var(--header-fill); border-color: var(--line); }
@@ -127,12 +146,19 @@ td input { width: 100%; min-width: 6rem; }
 .preline { white-space: pre-wrap; }
 .project-notes { color: var(--muted); font-size: .87rem; margin-block: .7rem; }
 dialog { color: var(--ink); border: 2px solid var(--canvas-line); border-radius: 6px; max-height: 90dvh; overflow: auto; padding: .85rem; }
-dialog::backdrop { background: #1e293b55; }
-#view-dialog { width: min(56rem, calc(100vw - 2rem)); }
+dialog::backdrop { background: transparent; }
+#view-dialog {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(56rem, calc(100% - 1.25rem));
+  max-width: none;
+  max-height: calc(100% - 1.25rem);
+  min-width: 0;
+  z-index: 1;
+  box-shadow: 0 .4rem 1.1rem #1e293b2b;
+}
 .dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: .8rem; margin: -.85rem -.85rem .75rem; padding: .6rem .85rem; border-bottom: 1px solid var(--line); background: #f8fafc; }
-#dialog-review { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
-#dialog-review .field { margin: 0; }
-#dialog-review textarea { height: 6rem; }
 #save-form { display: grid; gap: .55rem; min-width: min(18rem, 76vw); }
 #save-form .button-row { justify-content: flex-end; margin-bottom: 0; }
 #status { position: fixed; z-index: 4; bottom: 1rem; right: 1rem; max-width: min(25rem, 90vw); padding: .65rem .9rem; background: var(--ink); color: white; border-radius: 4px; }
@@ -144,12 +170,12 @@ dialog::backdrop { background: #1e293b55; }
 }
 @media (max-width: 900px) {
   .workspace, .workspace.menu-open, .workspace.review-closed { grid-template-columns: minmax(0, 1fr); gap: .65rem; }
-  main, #navigation, #review { grid-column: 1; }
+  .canvas, #navigation, #review { grid-column: 1; }
+  .canvas:has(#view-dialog[open]) { min-height: 18rem; }
   #navigation { margin: 0; max-height: 38dvh; }
   #review { grid-template-rows: auto auto; margin: 0; }
 }
 @media (max-width: 540px) {
   .masthead { padding: .48rem .65rem; gap: .38rem .5rem; }
   h1 { flex: 1 1 75%; font-size: 1.05rem; }
-  #dialog-review { grid-template-columns: minmax(0, 1fr); }
 }

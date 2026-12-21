@@ -34,7 +34,7 @@ class ExtractorTests(unittest.TestCase):
             book.active.append(["메뉴", "권한"])
             book.save(path)
             book.close()
-            self.assertEqual(extract(path)["sections"], [{"location": "시트 화면 목록", "text": "메뉴 | 권한"}])
+            self.assertEqual(extract(path)["sections"], [{"location": "시트 화면 목록", "text": "메뉴 | 권한", "kind": "table"}])
 
     @unittest.skipUnless(find_spec("pptx"), "python-pptx 미설치")
     def test_pptx_reads_text_and_tables(self):

@@ -1,5 +1,6 @@
 const byId = id => document.getElementById(id);
 const project = JSON.parse(byId("wireframe-project").textContent);
+const previewBlocks = JSON.parse(byId("wireframe-preview")?.textContent ?? "{}");
 const saved = JSON.parse(byId("wireframe-state").textContent);
 const availableRoles = saved.roleFilter ? [saved.roleFilter] : project.roles ?? [];
 const defaultRole = availableRoles.includes("user") ? "user" : availableRoles[0] ?? "default";
@@ -15,11 +16,9 @@ const state = {
 };
 const main = byId("main-content");
 const nav = byId("navigation");
-const viewDialog = byId("view-dialog");
 const saveDialog = byId("save-dialog");
-let activeModal = null;
-let dialogInvoker = null;
 let statusTimer;
+let mainSections;
 
 function allowed(roles) {
   return !roles?.length || roles.includes(state.role);
@@ -62,10 +61,11 @@ function syncMenu() {
 
 function syncReview() {
   const control = byId("review-toggle");
-  byId("workspace").classList.toggle("review-closed", !state.reviewOpen);
-  byId("review").hidden = !state.reviewOpen;
-  control.setAttribute("aria-expanded", String(state.reviewOpen));
-  control.textContent = state.reviewOpen ? "기획서 패널 접기" : "기획서 패널 열기";
+  const open = isReviewOpen();
+  byId("workspace").classList.toggle("review-closed", !open);
+  byId("review").hidden = !open;
+  control.setAttribute("aria-expanded", String(open));
+  control.textContent = open ? "기획서 패널 접기" : "기획서 패널 열기";
 }
 
 const groupVisibility = new Map();
@@ -99,6 +99,7 @@ function renderRoles() {
   if (container.hidden) return;
   for (const role of availableRoles) {
     const option = button(role === "admin" ? "관리자 화면" : "사용자 화면", () => {
+      closeModal({ restoreFocus: false });
       state.role = role;
       render();
       container.querySelector('[aria-pressed="true"]').focus();
@@ -110,18 +111,17 @@ function renderRoles() {
 
 function goTo(id) {
   if (!visibleScreens().some(screen => screen.id === id)) return;
-  if (viewDialog.open) viewDialog.close();
+  closeModal({ restoreFocus: false });
   state.screen = id;
   if (matchMedia("(max-width: 900px)").matches) state.menuOpen = false;
   render();
   main.focus();
 }
 
-function renderView(view, container, descriptions) {
+function renderBlocks(view, container) {
   const blocks = view.blocks.filter(block => allowed(block.roles));
   const sections = new Map();
   container.replaceChildren();
-  descriptions.replaceChildren();
   for (const block of blocks) {
     const section = element("section", undefined, "block");
     section.dataset.block = block.id;
@@ -130,6 +130,17 @@ function renderView(view, container, descriptions) {
     container.append(section);
     sections.set(block.id, section);
   }
+  return sections;
+}
+
+function renderReview(view, sections, modal = null) {
+  const descriptions = byId("description-list");
+  descriptions.replaceChildren();
+  for (const section of sections.values()) {
+    section.querySelector(".markers")?.remove();
+    section.classList.remove("highlighted");
+  }
+  byId("review").setAttribute("aria-label", modal ? modal.title + " 기획 검토" : "기획 검토");
   let ordinal = 0;
   for (const row of view.description ?? []) {
     if (!allowed(row.roles) || (row.target && !sections.has(row.target))) continue;
@@ -156,34 +167,9 @@ function renderView(view, container, descriptions) {
     entry.append(element("td", "–", "ordinal"), element("td", "등록된 설명이 없습니다."));
     descriptions.append(entry);
   }
-}
-
-function openModal(id) {
-  const view = currentScreen().modals?.find(item => item.id === id && allowed(item.roles));
-  if (!view) return;
-  if (!viewDialog.open) dialogInvoker = document.activeElement;
-  activeModal = view;
-  byId("dialog-title").textContent = view.title;
-  const review = byId("dialog-review");
-  const table = byId("description-list").closest("table").cloneNode(false);
-  const head = byId("description-list").previousElementSibling.cloneNode(true);
-  const descriptions = element("tbody");
-  table.append(head, descriptions);
-  const comment = element("textarea");
-  comment.id = "modal-comment";
-  comment.rows = 4;
-  comment.placeholder = "이 모달에 대한 검토 의견을 입력하세요.";
-  const label = element("label", "Comment", "field");
-  label.htmlFor = comment.id;
-  const commentPanel = element("div", undefined, "comment-panel");
-  commentPanel.append(label, comment);
-  const specPanel = element("section", undefined, "spec-panel");
-  specPanel.append(table);
-  review.replaceChildren(specPanel, commentPanel);
-  renderView(view, byId("dialog-content"), descriptions);
-  attachComment(comment, view);
-  if (!viewDialog.open) viewDialog.showModal();
-  byId("close-dialog").focus();
+  const comment = byId("comment");
+  comment.placeholder = modal ? "이 팝업에 대한 검토 의견을 입력하세요." : "이 화면에 대한 검토 의견을 입력하세요.";
+  attachComment(comment, modal);
 }
 
 function render() {
@@ -193,7 +179,7 @@ function render() {
   syncReview();
   renderRoles();
   renderNavigation();
-  renderView(screen, main, byId("description-list"));
+  mainSections = renderBlocks(screen, main);
   main.prepend(element("h2", screen.title));
   if (project.notes?.length) {
     const notes = element("details", undefined, "project-notes");
@@ -203,7 +189,7 @@ function render() {
     notes.append(list);
     main.append(notes);
   }
-  attachComment(byId("comment"), null);
+  if (!activeModal) renderReview(screen, mainSections);
 }
 
 // Capture the HTML shell before rendering. Each export replaces only the
@@ -219,16 +205,10 @@ function setup() {
     syncMenu();
   });
   byId("review-toggle").addEventListener("click", () => {
-    state.reviewOpen = !state.reviewOpen;
+    toggleReview();
     syncReview();
   });
-  byId("close-dialog").addEventListener("click", () => viewDialog.close());
-  viewDialog.addEventListener("close", () => {
-    if (viewDialog.open) return;
-    activeModal = null;
-    if (dialogInvoker?.isConnected) dialogInvoker.focus();
-    dialogInvoker = null;
-  });
+  setupModal();
   saveButton.addEventListener("click", () => {
     filename.value = (project.title + "-검토본").replace(/[<>:"/\\|?*\x00-\x1f]/g, "-").slice(0, 160) + ".html";
     saveDialog.showModal();
