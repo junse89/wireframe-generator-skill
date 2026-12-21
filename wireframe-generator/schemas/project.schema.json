@@ -169,7 +169,7 @@
           "minLength": 1
         },
         "kind": {
-          "enum": ["navigate", "modal", "notice", "close"]
+          "enum": ["navigate", "modal", "notice", "close", "preview"]
         },
         "target": {
           "$ref": "#/$defs/id"
@@ -220,7 +220,7 @@
           "$ref": "#/$defs/id"
         },
         "type": {
-          "enum": ["text", "table", "form", "actions", "list", "timeline", "metrics", "detail", "tree"]
+          "enum": ["text", "table", "form", "actions", "list", "timeline", "metrics", "detail", "tree", "context-tabs"]
         },
         "roles": {
           "$ref": "#/$defs/roles"
@@ -231,6 +231,19 @@
         "text": {
           "type": "string"
         },
+        "tabs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id", "label"],
+            "properties": {
+              "id": {"$ref": "#/$defs/id"},
+              "label": {"type": "string", "minLength": 1}
+            }
+          }
+        },
+        "current": {"$ref": "#/$defs/id"},
         "columns": {
           "type": "array",
           "items": {
@@ -312,6 +325,10 @@
         }
       },
       "allOf": [
+        {
+          "if": {"properties": {"type": {"const": "context-tabs"}}},
+          "then": {"required": ["tabs", "current"]}
+        },
         {
           "if": {
             "properties": {

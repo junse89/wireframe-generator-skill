@@ -5,7 +5,7 @@ READERS = {".docx": docx.read, ".pdf": pdf.read, ".pptx": pptx.read, ".xlsx": xl
            **dict.fromkeys((".txt", ".md", ".csv", ".tsv"), text.read)}
 
 
-def extract(path):
+def extract(path, *, visual_dir=None):
     result = {"file": path.name, "sections": [], "notes": []}
 
     def add(location, content, kind="text"):
@@ -14,7 +14,12 @@ def extract(path):
 
     suffix = path.suffix.lower()
     try:
-        if suffix in READERS:
+        if suffix == ".pptx":
+            visuals = []
+            pptx.read(path, add, result["notes"], visuals=visuals, visual_dir=visual_dir)
+            if visuals:
+                result["visuals"] = visuals
+        elif suffix in READERS:
             READERS[suffix](path, add, result["notes"])
         else:
             result["notes"].append("자동 텍스트 추출 대상이 아닙니다. 첨부 자료를 직접 확인하세요.")

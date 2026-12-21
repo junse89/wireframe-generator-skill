@@ -101,9 +101,9 @@ main > h2 { color: var(--ink); margin: -.85rem -.85rem .75rem; padding: .64rem .
   margin-left: .65rem;
 }
 .spec-panel, .comment-panel { background: white; border: 1px solid var(--line); min-width: 0; overflow: auto; }
-.comment-panel { display: flex; flex-direction: column; }
+.comment-panel { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
 .comment-panel label, .spec-table th { color: #334155; background: var(--header-fill); font-weight: 700; text-align: center; }
-.comment-panel label { display: block; border-bottom: 1px solid var(--line); padding: .42rem .5rem; }
+.comment-panel label { display: block; flex: none; border-bottom: 1px solid var(--line); padding: .42rem .5rem; }
 .spec-table { font-size: .86rem; }
 .spec-table th { position: sticky; top: 0; border-top: 0; }
 .spec-table th:first-child { width: 2.65rem; }
@@ -114,10 +114,19 @@ main > h2 { color: var(--ink); margin: -.85rem -.85rem .75rem; padding: .64rem .
 .spec-table tbody tr:focus-visible { outline-offset: -2px; }
 .ordinal { color: #1d4ed8; text-align: center; font-weight: 700; }
 input, textarea, select { border: 1px solid var(--line); background: white; color: var(--ink); border-radius: 4px; padding: .36rem .5rem; max-width: 100%; min-width: 0; }
-.comment-panel textarea { resize: vertical; margin: .55rem; width: calc(100% - 1.1rem); min-height: 5rem; height: clamp(5rem, 21vh, 10rem); font-size: .88rem; }
+.comment-panel textarea { flex: 1 1 0; resize: none; overflow: auto; margin: .55rem; min-height: 0; font-size: .88rem; }
 .block { position: relative; background: white; border: 1px solid var(--line); padding: .7rem; margin-bottom: .65rem; min-width: 0; overflow-wrap: anywhere; }
 .block.highlighted { outline: 2px solid #2563eb; outline-offset: 1px; }
-.markers { display: flex; gap: .25rem; margin-bottom: .32rem; }
+.markers {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: .45rem;
+  transform: translateY(-82%);
+  display: flex;
+  gap: .25rem;
+  z-index: 1;
+  pointer-events: none;
+}
 main[inert] .markers { visibility: hidden; }
 .marker { border: 1.5px solid #1d4ed8; background: white; color: #1d4ed8; display: inline-grid; place-items: center; min-width: 1.1rem; height: 1.1rem; border-radius: 50%; font-size: .72rem; font-weight: 800; line-height: 1; }
 .highlighted .marker { background: #facc15; color: #0f172a; }
@@ -143,6 +152,9 @@ th, td { padding: .42rem .52rem; border: 1px solid var(--grid-line); text-align:
 th { background: var(--header-fill); border-color: var(--line); text-align: center; }
 td input { width: 100%; min-width: 6rem; }
 .button-row { display: flex; gap: .42rem; flex-wrap: wrap; margin-block: .5rem; }
+.context-tabs { display: flex; flex-wrap: wrap; gap: .25rem; list-style: none; margin: 0; padding: 0; }
+.context-tabs li { flex: 1 1 max-content; padding: .45rem .6rem; border: 1px solid var(--line); border-radius: 5px 5px 0 0; background: var(--surface); color: var(--muted); text-align: center; }
+.context-tabs li[aria-current="page"] { background: var(--navy); color: white; font-weight: 700; border-color: var(--navy); }
 .field { display: grid; gap: .3rem; margin-block: .45rem; }
 .field input[type="checkbox"] { justify-self: start; }
 .metrics { display: flex; flex-wrap: wrap; gap: .65rem; list-style: none; margin: 0; padding: 0; }
@@ -179,6 +191,7 @@ dialog::backdrop { background: transparent; }
   .canvas:has(#view-dialog[open]) { min-height: 18rem; }
   #navigation { margin: 0; max-height: 38dvh; }
   #review { grid-template-rows: auto auto; margin: 0; }
+  .comment-panel textarea { min-height: 8rem; }
 }
 @media (max-width: 540px) {
   .masthead { padding: .48rem .65rem; gap: .38rem .5rem; }

@@ -34,6 +34,8 @@ def parser():
     extract_cmd.add_argument("inputs", type=Path, nargs="+")
     analyze_cmd = modes.add_parser("analyze", help="제목·메뉴·역할·화면·범위 후보를 출처별로 정리")
     analyze_cmd.add_argument("inputs", type=Path, nargs="+")
+    for command in (extract_cmd, analyze_cmd):
+        command.add_argument("--visual-dir", type=Path, help="PPTX 내장 이미지를 문서별 작업 폴더로 추출")
     inspect_cmd = modes.add_parser("inspect", help="HTML에서 화면 정의 JSON을 추출")
     inspect_cmd.add_argument("html", type=Path)
     generate_cmd = modes.add_parser("generate", help="화면 정의로 새 HTML 생성")
@@ -60,7 +62,8 @@ def main():
             inputs = getattr(args, "inputs", []) + [getattr(args, key) for key in ("html", "spec") if hasattr(args, key)]
             require(all(path.resolve() != args.output.resolve() for path in inputs), "출력", "입력 파일과 다른 경로를 지정하세요.")
         if args.mode in ("extract", "analyze"):
-            sources = [extract(path) for path in args.inputs]
+            sources = [extract(path, visual_dir=args.visual_dir / f"source-{index:02d}" if args.visual_dir else None)
+                       for index, path in enumerate(args.inputs, 1)]
             report = analyze(sources) if args.mode == "analyze" else sources
             write(args.output, json_output(report), args.force)
             return 0

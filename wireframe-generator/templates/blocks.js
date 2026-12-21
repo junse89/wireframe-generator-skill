@@ -4,6 +4,7 @@ function renderText(block, section) {
 
 const blockRenderers = {
   text: renderText,
+  "context-tabs": renderContextTabs,
   list: renderItems,
   timeline: renderItems,
   detail: renderItems,

@@ -9,5 +9,7 @@ def analyze(sources):
         "roles": roles.candidates(sources),
         "screens": screens.candidates(sources),
         "scope": scope.candidates(sources),
+        "visuals": [{"file": source["file"], **item}
+                    for source in sources for item in source.get("visuals", [])],
         "extractionNotes": {source["file"]: source["notes"] for source in sources if source["notes"]},
     }

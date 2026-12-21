@@ -8,7 +8,8 @@ from screens import prepare_screens
 
 TEMPLATES = Path(__file__).resolve().parents[2] / "templates"
 RUNTIME_FILES = ("components/dom.js", "screens/table.js", "screens/form.js", "screens/tree.js",
-                 "screens/collection.js", "components/actions.js", "blocks.js", "runtime.js", "modal.js")
+                 "screens/collection.js", "components/actions.js", "components/context-tabs.js",
+                 "blocks.js", "runtime.js", "modal.js")
 
 
 def read_template(name):
@@ -20,14 +21,15 @@ def embed_json(value):
 
 
 def render_html(project, state):
+    title = escape(project["title"])
     replacements = {
-        "TITLE": escape(project["title"]),
+        "TITLE": title,
         "STYLES": read_template("style.css"),
         "PROJECT": embed_json(project),
         "PREVIEW": embed_json(prepare_screens(project)),
         "STATE": embed_json(state),
         "RUNTIME": "\n".join(map(read_template, RUNTIME_FILES)),
-        "HEADER": read_template("components/header.html"),
+        "HEADER": read_template("components/header.html").replace("@@TITLE@@", title),
         "REVIEW": read_template("components/review.html"),
     }
     shell = read_template("base.html")

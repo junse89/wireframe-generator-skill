@@ -1,4 +1,6 @@
 from importlib.util import find_spec
+import base64
+from io import BytesIO
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -50,6 +52,26 @@ class ExtractorTests(unittest.TestCase):
             table.cell(0, 0).text = "등록 폼"
             deck.save(path)
             self.assertEqual([s["text"] for s in extract(path)["sections"]], ["화면 설계", "등록 폼"])
+
+    @unittest.skipUnless(find_spec("pptx"), "python-pptx 미설치")
+    def test_pptx_indexes_embedded_pictures_and_optionally_exports_them(self):
+        from pptx import Presentation
+        from pptx.util import Inches
+
+        png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aGXsAAAAASUVORK5CYII=")
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "references.pptx"
+            deck = Presentation()
+            slide = deck.slides.add_slide(deck.slide_layouts[5])
+            group = slide.shapes.add_group_shape()
+            group.shapes.add_picture(BytesIO(png), Inches(1), Inches(1))
+            deck.save(path)
+            visual, = extract(path)["visuals"]
+            self.assertEqual((visual["location"], visual["width"], visual["height"]), ("슬라이드 1", 1, 1))
+            self.assertNotIn("path", visual)
+            saved, = extract(path, visual_dir=root / "visuals")["visuals"]
+            self.assertEqual(Path(saved["path"]).read_bytes(), png)
 
     @unittest.skipUnless(find_spec("pypdf"), "pypdf 미설치")
     def test_pdf_marks_a_page_without_text(self):

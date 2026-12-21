@@ -66,6 +66,12 @@ def validate_block(block, roles, screens, modals, location):
     string(block.get("title", ""), location, empty=True)
     if kind == "text":
         string(block.get("text"), location, empty=True)
+    elif kind == "context-tabs":
+        tabs = index(block.get("tabs"), location)
+        require(tabs, location, "표시할 탭이 하나 이상 필요합니다.")
+        for tab in tabs.values():
+            string(tab.get("label"), location)
+        require(identifier(block.get("current"), location) in tabs, location, "현재 탭 ID를 찾을 수 없습니다.")
     elif kind in {"list", "timeline", "metrics", "detail", "tree"}:
         text_items(block.get("items"), location, tree=kind == "tree")
     elif kind == "table":
@@ -135,7 +141,7 @@ def validate_block(block, roles, screens, modals, location):
                 string(action.get("message"), location)
             elif action_type == "close":
                 require(modals, location, "닫을 팝업이 없습니다.")
-            else:
+            elif action_type != "preview":
                 raise SpecError(f"{location}: 지원하지 않는 동작입니다.")
     else:
         raise SpecError(f"{location}: 지원하지 않는 블록 유형 {kind}")
