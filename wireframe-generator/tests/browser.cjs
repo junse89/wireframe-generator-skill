@@ -121,14 +121,24 @@ async function main() {
     if (files[2]) {
       await open(files[2]);
       assert.equal(await page.getByText("검토용 가상 데이터", {exact: true}).count(), 1);
-      assert.equal(await page.locator(".table-count").textContent(), "8건");
+      const pager = page.locator(".table-pages");
+      const table = page.getByRole("table", {name: "업무 요청"});
+      const align = element => getComputedStyle(element).textAlign;
+      assert.equal(await page.locator(".table-count").count(), 0);
+      assert.equal(await pager.locator("span").textContent(), "1/2페이지");
+      assert.equal(await pager.evaluate(element => getComputedStyle(element).justifyContent), "center");
+      assert.ok((await table.locator("th").evaluateAll(headers => headers.map(th => getComputedStyle(th).textAlign))).every(value => value === "center"));
+      assert.equal(await table.locator("tbody tr").first().locator("td").nth(1).evaluate(align), "left");
+      assert.equal(await table.locator("tbody tr").first().locator("td").nth(3).evaluate(align), "center");
       await role("다음 페이지").click();
+      assert.equal(await pager.locator("span").textContent(), "2/2페이지");
       await page.getByText("교육 신청", {exact: true}).waitFor();
       await role("요청 번호").click();
       await role("요청 번호").click();
       await page.getByText("DEMO-008", {exact: true}).waitFor();
       await page.getByLabel("상태 필터").selectOption("완료");
-      assert.equal(await page.locator(".table-count").textContent(), "전체 8건 중 2건");
+      assert.equal(await table.locator("tbody tr").count(), 2);
+      assert.equal(await pager.locator("span").textContent(), "1/1페이지");
       await page.getByRole("searchbox").fill("없는 항목");
       await page.getByText("조건에 맞는 항목이 없습니다.", {exact: true}).waitFor();
       await role("요청 등록").click();
@@ -139,11 +149,11 @@ async function main() {
       await page.getByText("새 업무 요청", {exact: true}).waitFor();
       await open(await save("표 검토본"));
       await page.getByText("새 업무 요청", {exact: true}).waitFor();
-      assert.equal(await page.locator(".table-count").textContent(), "9건");
+      assert.equal(await pager.locator("span").textContent(), "1/3페이지");
       await role("관리자 화면").click();
       await role("행 추가").click();
       await page.getByLabel("10행 제목").fill("추가 행");
-      assert.equal(await page.locator(".table-count").textContent(), "10건");
+      assert.equal(await pager.locator("span").textContent(), "3/3페이지");
     }
     assert.deepEqual(errors, []);
     console.log("브라우저 검증 통과 — 메뉴·권한·모달·편집·Comment·저장 파일 재열기·재저장");

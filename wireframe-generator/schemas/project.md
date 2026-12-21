@@ -1,6 +1,6 @@
 # 화면 정의 JSON v1
 
-최상위에는 `version: 1`, `id`, `title`, `screens`가 필요하다. 선택 항목은 `titleSource`, `notes`(문자열 배열), `roles`, `layout`이다. ID는 소문자 영문으로 시작하고 소문자 영문·숫자·하이픈으로 구성한다.
+최상위에는 `version: 1`, `id`, `title`, `screens`가 필요하다. 선택 항목은 `titleSource`, `notes`(화면에 표시되지 않는 문자열 배열), `roles`, `layout`이다. ID는 소문자 영문으로 시작하고 소문자 영문·숫자·하이픈으로 구성한다.
 
 - `roles`는 생략하거나 `[]`, `["user"]`, `["admin"]`, `["user", "admin"]` 중 하나를 사용한다. 두 역할이 있을 때만 전환 버튼을 표시한다. `layout`은 `sidebar` 또는 `top-tabs`이며 기본은 `sidebar`다.
 - 화면은 `id`, `title`, `blocks`가 필수다. `group`, `roles`, `description`, `modals`는 선택이다. 같은 `group`을 가진 화면은 사이드바의 한 메뉴 그룹이 된다.
@@ -14,7 +14,7 @@
 - `list`, `timeline`, `metrics`, `detail` → `items` 배열. 각 항목은 `label`과 선택 `value` 문자열
 - `tree` → `items` 배열. 각 항목은 `label`과 선택 `value`, `children` 배열
 - `table` → `columns` 배열(각 `id`, `label`)과 선택 `rows`(열 ID를 키로 쓰는 문자열 객체 배열). `searchable`, `editable`, `sortable`로 기능을 켠다. `editableRoles`은 편집 역할 목록이다. `filterColumns`는 필터 대상 열 ID 배열, `pageSize`는 페이지당 행 수(0~100, 0은 페이지 구분 없음)다.
-- 테이블 열의 `kind`는 `text`, `name`, `department`, `site`, `status`, `boolean`, `date`, `email`, `phone`, `extension`, `amount`, `count`, `code` 중 선택한다. `choices`는 자동 샘플에 사용할 값 배열, `align`은 `left`, `center`, `right` 중 하나다.
+- 테이블 열의 `kind`는 `text`, `name`, `department`, `site`, `status`, `boolean`, `date`, `email`, `phone`, `extension`, `amount`, `count`, `code` 중 선택한다. `choices`는 자동 샘플에 사용할 값 배열이다. 헤더는 가운데에 정렬하고, 본문 기본값은 텍스트 왼쪽, 숫자와 날짜 가운데 정렬이다. 본문을 지정하려면 `align`에 `left`, `center`, `right` 중 하나를 사용한다.
 - 행이 없는 테이블에는 기본 6개 샘플을 표시한다. `sampleCount`(0~30)로 개수를 조정하고, `sampleData: false` 또는 `sampleCount: 0`으로 빈 표를 표시한다. 정의된 행과 저장본의 편집 데이터가 우선한다.
 - `form` → `fields` 배열(각 `id`, `label`, 선택 `type`, `required`, `options`, `value`). 타입은 `text`, `textarea`, `date`, `number`, `select`, `checkbox`. select의 `options`는 문자열 배열. checkbox의 `value`는 불리언, 나머지는 문자열. `submitLabel`을 선택할 수 있다. `submitTo: {"target": "테이블-ID", "mapping": {"열-ID": "필드-ID"}}`를 지정하면 제출 시 같은 화면의 표에 행을 추가한다.
 - `actions` → `actions` 배열(각 `label`, `kind`, 선택 `roles`, `variant`). `navigate`는 화면 ID, `modal`은 현재 화면의 모달 ID를 `target`으로 받는다. `notice`는 `message`를 표시하고 `close`는 현재 팝업을 닫는다. `variant`는 `default`, `primary`, `danger` 중 하나다.

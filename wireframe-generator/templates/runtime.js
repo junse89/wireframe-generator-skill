@@ -181,14 +181,6 @@ function render() {
   renderNavigation();
   mainSections = renderBlocks(screen, main);
   main.prepend(element("h2", screen.title));
-  if (project.notes?.length) {
-    const notes = element("details", undefined, "project-notes");
-    notes.append(element("summary", "기획 확인 사항"));
-    const list = element("ul");
-    for (const note of project.notes) list.append(element("li", note));
-    notes.append(list);
-    main.append(notes);
-  }
   if (!activeModal) renderReview(screen, mainSections);
 }
 

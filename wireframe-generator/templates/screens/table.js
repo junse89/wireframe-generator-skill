@@ -8,8 +8,6 @@ function renderTable(block, section) {
   const body = element("tbody");
   const filters = new Map();
   const sortHeaders = new Map();
-  const summary = element("p", undefined, "table-count");
-  summary.setAttribute("role", "status");
   const pager = element("div", undefined, "table-pages");
   const previous = button("이전 페이지", () => { page--; draw(); });
   const next = button("다음 페이지", () => { page++; draw(); });
@@ -45,19 +43,21 @@ function renderTable(block, section) {
     }
     const pageCount = pageSize ? Math.max(1, Math.ceil(entries.length / pageSize)) : 1;
     page = Math.min(page, pageCount - 1);
-    summary.textContent = entries.length === rows.length ? `${rows.length}건` : `전체 ${rows.length}건 중 ${entries.length}건`;
     if (pageSize) {
       previous.disabled = page === 0;
       next.disabled = page === pageCount - 1;
-      position.textContent = `${page + 1} / ${pageCount} 페이지`;
+      position.textContent = `${page + 1}/${pageCount}페이지`;
       entries = entries.slice(page * pageSize, (page + 1) * pageSize);
     }
     for (const {row, index} of entries) {
       const tr = element("tr");
       for (const column of block.columns) {
         const td = element("td");
-        td.classList.add("align-" + (preview.columns?.[column.id]?.align ?? "left"));
         const value = row[column.id] ?? "";
+        const format = preview.columns?.[column.id];
+        const useDetectedKind = column.kind || (format && format.kind !== "text");
+        const align = column.align ?? (useDetectedKind ? format?.align : cellAlignment(value)) ?? "left";
+        td.classList.add("align-" + align);
         if (canEdit) {
           const input = element("input");
           input.setAttribute("aria-label", `${index + 1}행 ${column.label}`);
@@ -110,18 +110,23 @@ function renderTable(block, section) {
     }
   }
 
-  const controls = element("div", undefined, "table-toolbar");
+  const controls = element("form", undefined, "table-toolbar");
   const search = element("input");
+  function applySearch() {
+    query = search.value.trim().toLowerCase();
+    page = 0;
+    draw();
+  }
+  controls.addEventListener("submit", event => {
+    event.preventDefault();
+    applySearch();
+  });
   if (block.searchable) {
     search.type = "search";
     search.placeholder = "표 검색";
     search.setAttribute("aria-label", (block.title || "표") + " 검색");
-    search.addEventListener("input", () => {
-      query = search.value.trim().toLowerCase();
-      page = 0;
-      draw();
-    });
-    controls.append(search);
+    search.addEventListener("input", applySearch);
+    controls.append(searchField("검색명", search));
   }
   for (const id of new Set(block.filterColumns ?? [])) {
     const column = block.columns.find(item => item.id === id);
@@ -129,7 +134,12 @@ function renderTable(block, section) {
     select.setAttribute("aria-label", column.label + " 필터");
     select.addEventListener("change", () => { page = 0; draw(); });
     filters.set(id, select);
-    controls.append(select);
+    controls.append(searchField(column.label, select));
+  }
+  if (block.searchable) {
+    const submit = element("button", "검색");
+    submit.type = "submit";
+    controls.append(submit);
   }
   refreshFilters();
   const addButton = button("행 추가", () => {
@@ -154,7 +164,7 @@ function renderTable(block, section) {
   const head = element("thead");
   const headers = element("tr");
   for (const column of block.columns) {
-    const th = element("th", undefined, "align-" + (preview.columns?.[column.id]?.align ?? "left"));
+    const th = element("th");
     th.scope = "col";
     if (block.sortable) {
       sortHeaders.set(column.id, th);
@@ -182,6 +192,5 @@ function renderTable(block, section) {
     pager.append(previous, position, next);
     section.append(pager);
   }
-  if (pageSize || block.searchable || filters.size) section.append(summary);
   draw();
 }
